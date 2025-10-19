@@ -1,0 +1,76 @@
+import numpy as np
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import LSTM, Dense
+
+# 1. Chuẩn bị dữ liệu
+# --------------------
+# Dữ liệu chuỗi gốc của chúng ta
+raw_data = [10, 20, 30, 40, 50, 60, 70, 80, 90]
+
+# Chọn số bước thời gian (timesteps) để dự đoán bước tiếp theo
+# Ở đây, chúng ta sẽ dùng 3 số để dự đoán số thứ 4
+n_steps = 3
+
+# Tạo các cặp dữ liệu (đầu vào X, đầu ra y)
+X, y = [], []
+for i in range(len(raw_data)):
+    # Tìm vị trí cuối của chuỗi con
+    end_ix = i + n_steps
+    # Nếu vị trí cuối vượt quá độ dài của dữ liệu gốc, dừng lại
+    if end_ix > len(raw_data) - 1:
+        break
+    # Tách chuỗi con làm đầu vào (seq_x) và phần tử tiếp theo làm đầu ra (seq_y)
+    seq_x, seq_y = raw_data[i:end_ix], raw_data[end_ix]
+    X.append(seq_x)
+    y.append(seq_y)
+
+# Chuyển đổi X và y thành mảng numpy để xử lý
+X = np.array(X)
+y = np.array(y)
+
+# LSTM yêu cầu đầu vào có dạng 3 chiều: [samples, timesteps, features]
+# - samples: số lượng mẫu huấn luyện
+# - timesteps: độ dài của mỗi chuỗi đầu vào
+# - features: số lượng đặc trưng tại mỗi bước thời gian
+n_features = 1
+X = X.reshape((X.shape[0], X.shape[1], n_features))
+
+
+# 2. Xây dựng mô hình LSTM
+# -------------------------
+# Tạo một mô hình tuần tự (các lớp được xếp chồng lên nhau)
+model = Sequential()
+# Thêm một lớp LSTM với 50 đơn vị (neurons)
+# activation='relu' là hàm kích hoạt giúp mô hình học các mẫu phức tạp
+# input_shape cho biết hình dạng của một mẫu đầu vào
+model.add(LSTM(50, activation='relu', input_shape=(n_steps, n_features)))
+# Thêm một lớp Dense với 1 neuron để cho ra kết quả là một số duy nhất
+model.add(Dense(1))
+
+
+# 3. Huấn luyện mô hình
+# --------------------
+# Biên dịch mô hình, xác định trình tối ưu hóa (optimizer) và hàm mất mát (loss)
+# 'adam' là một trình tối ưu hóa hiệu quả, 'mse' (mean squared error) là hàm mất mát phổ biến cho bài toán hồi quy
+model.compile(optimizer='adam', loss='mse')
+
+# Huấn luyện mô hình với dữ liệu X và y
+# epochs=200 có nghĩa là mô hình sẽ "nhìn" qua toàn bộ dữ liệu 200 lần để học
+# verbose=0 sẽ ẩn đi log của quá trình huấn luyện cho gọn gàng
+print("Bắt đầu huấn luyện mô hình...")
+model.fit(X, y, epochs=200, verbose=0)
+print("Huấn luyện hoàn tất!")
+
+
+# 4. Dự đoán
+# ------------
+# Dữ liệu mới để dự đoán
+x_input = np.array([70, 80, 90])
+# Reshape lại dữ liệu đầu vào giống như khi huấn luyện
+x_input = x_input.reshape((1, n_steps, n_features))
+
+# Thực hiện dự đoán
+yhat = model.predict(x_input, verbose=0)
+print("\n--- KẾT QUẢ DỰ ĐOÁN ---")
+print(f"Dữ liệu đầu vào: [70, 80, 90]")
+print(f"Giá trị dự đoán cho số tiếp theo: {yhat[0][0]:.1f}")
